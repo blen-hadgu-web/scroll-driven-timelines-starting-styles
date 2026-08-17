@@ -1,0 +1,471 @@
+/* ==========================================================================
+   Week 07 Lab: Scroll-Driven Timelines & Starting-Style Transitions
+   Author: Blen Hadgu
+   ========================================================================== */
+
+@layer reset, base, layout, components;
+
+@layer reset {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    min-height: 100vh;
+    line-height: 1.7;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  img {
+    display: block;
+    max-inline-size: 100%;
+    height: auto;
+  }
+
+  input,
+  button {
+    font: inherit;
+  }
+}
+
+@layer base {
+  :root {
+    color-scheme: light dark;
+
+    /* Light Theme Color Palette (OKLCH) */
+    --color-primary: oklch(52% 0.22 260);
+    --color-secondary: oklch(58% 0.19 200);
+    --color-accent: oklch(65% 0.22 330);
+    --color-focus: oklch(62% 0.24 260);
+
+    --color-bg: oklch(98% 0.008 250);
+    --color-surface: oklch(100% 0 0);
+    --color-surface-raised: oklch(95% 0.015 250);
+    --color-surface-card: oklch(96.5% 0.012 250);
+
+    --color-text: oklch(20% 0.03 255);
+    --color-text-muted: oklch(44% 0.025 255);
+    --color-text-dim: oklch(58% 0.02 255);
+
+    --color-border: oklch(86% 0.018 250);
+    --color-border-hover: oklch(72% 0.05 260);
+
+    --font-serif: "Newsreader", "Charter", "Georgia", serif;
+    --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    --font-mono: "Cascadia Code", "SFMono-Regular", Consolas, monospace;
+
+    --size-title: clamp(2rem, 1.5rem + 2.5vw, 3.5rem);
+    --size-lead: clamp(1.15rem, 1.05rem + 0.5vw, 1.4rem);
+    --size-h3: clamp(1.2rem, 1.1rem + 0.4vw, 1.5rem);
+    --size-body: clamp(1.05rem, 1rem + 0.2vw, 1.18rem);
+    --size-small: 0.88rem;
+
+    --space-xs: 0.35rem;
+    --space-sm: 0.75rem;
+    --space-md: 1.25rem;
+    --space-lg: 2rem;
+    --space-xl: 3.5rem;
+    --space-2xl: 5.5rem;
+
+    --radius-sm: 0.375rem;
+    --radius-md: 0.75rem;
+    --radius-lg: 1.25rem;
+    --radius-full: 9999px;
+
+    --shadow-sm: 0 0.125rem 0.5rem oklch(20% 0.03 255 / 0.06);
+    --shadow-md: 0 0.5rem 1.75rem oklch(20% 0.03 255 / 0.1);
+    --shadow-lg: 0 1rem 3rem oklch(20% 0.03 255 / 0.15);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --color-primary: oklch(72% 0.16 260);
+      --color-secondary: oklch(78% 0.14 200);
+      --color-accent: oklch(76% 0.18 330);
+      --color-focus: oklch(78% 0.18 260);
+
+      --color-bg: oklch(14% 0.02 255);
+      --color-surface: oklch(19% 0.025 255);
+      --color-surface-raised: oklch(24% 0.03 255);
+      --color-surface-card: oklch(22% 0.028 255);
+
+      --color-text: oklch(94% 0.012 250);
+      --color-text-muted: oklch(74% 0.02 250);
+      --color-text-dim: oklch(58% 0.02 250);
+
+      --color-border: oklch(32% 0.035 255);
+      --color-border-hover: oklch(50% 0.08 260);
+
+      --shadow-sm: 0 0.125rem 0.5rem oklch(5% 0.02 255 / 0.3);
+      --shadow-md: 0 0.5rem 1.75rem oklch(5% 0.02 255 / 0.45);
+      --shadow-lg: 0 1rem 3rem oklch(5% 0.02 255 / 0.6);
+    }
+  }
+
+  body {
+    background-color: var(--color-bg);
+    color: var(--color-text);
+    font-family: var(--font-serif);
+    font-size: var(--size-body);
+    padding: clamp(var(--space-md), 4vw, var(--space-2xl)) clamp(var(--space-md), 3vw, var(--space-xl));
+  }
+
+  h1, h2, h3 {
+    font-family: var(--font-sans);
+    line-height: 1.18;
+    font-weight: 800;
+  }
+
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.88em;
+    background: var(--color-surface-raised);
+    padding: 0.1em 0.35em;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--color-border);
+  }
+}
+
+@layer layout {
+  /* =========================================================================
+     PHASE 1: THE GLOBAL SCROLL-TRACKER PROGRESS BAR
+     Fixed, top-anchored reading progress indicator bound directly to the
+     global viewport scrolling context via animation-timeline: scroll(root).
+     ========================================================================= */
+
+  .scroll-tracker {
+    position: fixed;
+    inset-block-start: 0;
+    inset-inline-start: 0;
+    inline-size: 100%;
+    block-size: 0.35rem;
+    background: linear-gradient(
+      90deg,
+      var(--color-primary),
+      var(--color-secondary),
+      var(--color-accent)
+    );
+    transform-origin: 0 50%;
+    z-index: 1000;
+    pointer-events: none;
+  }
+
+  @supports (animation-timeline: scroll()) {
+    .scroll-tracker {
+      animation: scale-tracker auto linear both;
+      animation-timeline: scroll(root);
+    }
+  }
+
+  @keyframes scale-tracker {
+    from {
+      transform: scaleX(0);
+    }
+    to {
+      transform: scaleX(1);
+    }
+  }
+
+  .editorial-container {
+    max-inline-size: 48rem;
+    margin-inline: auto;
+    display: grid;
+    gap: var(--space-xl);
+  }
+
+  .editorial-header {
+    display: grid;
+    gap: var(--space-sm);
+    padding-block-end: var(--space-lg);
+    border-block-end: 1px solid var(--color-border);
+
+    .editorial-tag {
+      font-family: var(--font-sans);
+      font-size: var(--size-small);
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--color-primary);
+    }
+
+    .editorial-title {
+      font-size: var(--size-title);
+      letter-spacing: -0.035em;
+      text-wrap: balance;
+    }
+
+    .editorial-lead {
+      font-size: var(--size-lead);
+      color: var(--color-text-muted);
+      line-height: 1.5;
+      text-wrap: balance;
+    }
+  }
+
+  .editorial-body {
+    display: grid;
+    gap: var(--space-lg);
+
+    > p {
+      line-height: 1.75;
+    }
+  }
+
+  .editorial-footer {
+    text-align: center;
+    font-family: var(--font-sans);
+    font-size: var(--size-small);
+    color: var(--color-text-muted);
+    padding-block-start: var(--space-xl);
+    border-block-start: 1px solid var(--color-border);
+  }
+}
+
+@layer components {
+  /* =========================================================================
+     PHASE 2: SCROLL-REVEAL IMAGE CONTAINER
+     Image fades in and scales smoothly as it crosses into the viewport
+     using animation-timeline: view() and custom scroll bounds.
+     ========================================================================= */
+
+  .reveal-figure {
+    margin-block: var(--space-md);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    background-color: var(--color-surface-raised);
+    border: 1px solid var(--color-border);
+    box-shadow: var(--shadow-md);
+    will-change: transform, opacity;
+
+    .reveal-img {
+      inline-size: 100%;
+      aspect-ratio: 16 / 9;
+      object-fit: cover;
+      transition: transform 0.4s cubic-bezier(0.2, 0, 0, 1);
+    }
+
+    &:hover .reveal-img {
+      transform: scale(1.03);
+    }
+
+    figcaption {
+      font-family: var(--font-sans);
+      font-size: var(--size-small);
+      color: var(--color-text-muted);
+      padding: var(--space-sm) var(--space-md);
+      background-color: var(--color-surface);
+      border-block-start: 1px solid var(--color-border);
+      text-align: center;
+    }
+  }
+
+  @keyframes reveal-image {
+    from {
+      opacity: 0;
+      transform: translateY(2.5rem) scale(0.93);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+
+  @supports (animation-timeline: view()) {
+    .reveal-figure {
+      animation: reveal-image auto linear both;
+      animation-timeline: view();
+      animation-range: entry 15% cover 35%;
+    }
+  }
+
+  /* =========================================================================
+     PHASE 3: ENTRANCE TRANSITIONS WITH @starting-style
+     The newsletter signup card smoothly slides up and fades in on first render
+     using declarative CSS @starting-style without JavaScript.
+     ========================================================================= */
+
+  .signup-widget {
+    margin-block: var(--space-lg);
+    border-radius: var(--radius-lg);
+    background: linear-gradient(
+      145deg,
+      color-mix(in oklch, var(--color-primary) 8%, var(--color-surface-card)),
+      var(--color-surface-card)
+    );
+    border: 1px solid var(--color-border);
+    box-shadow: var(--shadow-lg);
+    padding: clamp(var(--space-md), 4vw, var(--space-xl));
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    transition: opacity 0.85s cubic-bezier(0.16, 1, 0.3, 1),
+                transform 0.85s cubic-bezier(0.16, 1, 0.3, 1),
+                box-shadow 0.3s ease,
+                border-color 0.3s ease;
+    will-change: transform, opacity;
+
+    /* Declarative First-Render Starting Style */
+    @starting-style {
+      opacity: 0;
+      transform: translateY(30px) scale(0.96);
+    }
+
+    &:hover {
+      border-color: var(--color-border-hover);
+      box-shadow: 0 1.25rem 3.5rem oklch(20% 0.03 255 / 0.18);
+    }
+
+    .signup-widget__inner {
+      display: grid;
+      gap: var(--space-sm);
+
+      h3 {
+        font-size: var(--size-h3);
+        color: var(--color-text);
+      }
+
+      p {
+        font-family: var(--font-sans);
+        font-size: var(--size-body);
+        color: var(--color-text-muted);
+      }
+    }
+
+    .signup-fields {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      margin-block-start: var(--space-sm);
+
+      .input-field {
+        flex: 1 1 16rem;
+        padding: 0.75em 1em;
+        border-radius: var(--radius-md);
+        border: 1px solid var(--color-border);
+        background-color: var(--color-surface);
+        color: var(--color-text);
+        font-family: var(--font-sans);
+        font-size: var(--size-body);
+        transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.15s ease;
+
+        &:focus {
+          outline: none;
+          border-color: var(--color-primary);
+          box-shadow: 0 0 0 3px color-mix(in oklch, var(--color-primary) 30%, transparent);
+        }
+      }
+
+      .btn-submit {
+        padding: 0.75em 1.5em;
+        border-radius: var(--radius-md);
+        border: 1px solid transparent;
+        background-color: var(--color-primary);
+        color: oklch(100% 0 0);
+        font-family: var(--font-sans);
+        font-size: var(--size-body);
+        font-weight: 700;
+        cursor: pointer;
+        transition: transform 0.15s cubic-bezier(0.2, 0, 0.2, 1),
+                    background-color 0.2s ease,
+                    box-shadow 0.2s ease;
+
+        &:hover {
+          background-color: color-mix(in oklch, var(--color-primary) 85%, black);
+          transform: translateY(-0.1rem);
+          box-shadow: 0 0.4rem 1rem oklch(20% 0.03 255 / 0.2);
+        }
+
+        &:active {
+          transform: translateY(0.05rem) scale(0.98);
+        }
+
+        &:focus-visible {
+          outline: 0.22rem solid var(--color-focus);
+          outline-offset: 0.2rem;
+        }
+      }
+    }
+  }
+
+  /* =========================================================================
+     AUDIT & VERIFICATION PANEL
+     ========================================================================= */
+
+  .audit-panel {
+    margin-block-start: var(--space-xl);
+    padding: var(--space-lg);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background-color: var(--color-surface);
+    box-shadow: var(--shadow-sm);
+    display: grid;
+    gap: var(--space-md);
+
+    .audit-title {
+      font-size: var(--size-h3);
+    }
+
+    .audit-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+      gap: var(--space-md);
+
+      .audit-card {
+        display: grid;
+        gap: var(--space-xs);
+        padding: var(--space-md);
+        border-radius: var(--radius-md);
+        background-color: var(--color-surface-raised);
+        border: 1px solid var(--color-border);
+
+        h3 {
+          font-size: var(--size-small);
+          color: var(--color-primary);
+        }
+
+        p {
+          font-family: var(--font-sans);
+          font-size: var(--size-small);
+          color: var(--color-text-muted);
+          line-height: 1.5;
+        }
+      }
+    }
+  }
+
+  /* =========================================================================
+     ACCESSIBILITY — PREFERS-REDUCED-MOTION
+     Strict motion suppression disables scroll timelines and entrance transitions.
+     ========================================================================= */
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-delay: -1ms !important;
+      animation-duration: 1ms !important;
+      animation-iteration-count: 1 !important;
+      background-attachment: initial !important;
+      scroll-behavior: auto !important;
+      transition-duration: 0s !important;
+      transition-delay: 0s !important;
+      transform: none !important;
+    }
+
+    .scroll-tracker {
+      display: none !important;
+    }
+
+    .signup-widget {
+      opacity: 1 !important;
+      transform: none !important;
+    }
+  }
+}

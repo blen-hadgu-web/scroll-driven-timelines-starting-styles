@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta
+    name="description"
+    content="Editorial article demonstrating native CSS scroll-driven animations (animation-timeline: scroll() and view()) alongside @starting-style entrance transitions."
+  >
+  <meta name="author" content="Blen Hadgu">
+  <title>Week 07 Lab: Scroll Timelines &amp; Starting Styles</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- Reading Progress Indicator (Option A: Scroll Timeline) -->
+  <div class="scroll-tracker" aria-hidden="true"></div>
+
+  <div class="editorial-container">
+    <header class="editorial-header">
+      <span class="editorial-tag">Future of the Web</span>
+      <h1 class="editorial-title">The Evolution of Motion Specs</h1>
+      <p class="editorial-lead">How native browser engines reclaimed animation performance from heavy script libraries.</p>
+    </header>
+
+    <main class="editorial-body">
+      <p>Web animation was historically a battleground. For years, designers relied on heavy scripting engines to calculate element offsets on every single frame. This hijacked the browser's scrolling thread, resulting in stuttering layouts and drained mobile batteries.</p>
+
+      <!-- Scroll-Reveal Image Container (Option B: View Timeline) -->
+      <figure class="reveal-figure">
+        <img
+          src="https://images.unsplash.com/photo-1550751827-4bd374c3f58b?w=800"
+          alt="Cyber security network interface"
+          class="reveal-img"
+          loading="lazy"
+        >
+        <figcaption>Hardware-accelerated layouts render smoothly at 120Hz.</figcaption>
+      </figure>
+
+      <p>With modern CSS specifications, the game has changed entirely. By linking CSS Keyframe timelines directly to scroll offsets, the browser handles position computations natively on the compositor thread—completely isolated from main thread blockages.</p>
+
+      <!-- Pop-In Interactive Component (Phase 3: @starting-style) -->
+      <section class="signup-widget" aria-labelledby="signup-heading">
+        <div class="signup-widget__inner">
+          <h3 id="signup-heading">Subscribe to the Spec</h3>
+          <p>Get deep-dives into emerging CSS and browser platform APIs delivered weekly.</p>
+          <form class="signup-fields" onsubmit="event.preventDefault();">
+            <input type="email" placeholder="Enter your email" class="input-field" required aria-label="Email address">
+            <button type="submit" class="btn-submit">Join Feed</button>
+          </form>
+        </div>
+      </section>
+
+      <p>Furthermore, the introduction of declarative transition triggers like <code>@starting-style</code> allows developers to define starting properties for elements that are rendering for the first time—making entrance transitions clean, fluid, and entirely script-free.</p>
+
+      <!-- Technical Audit Panel -->
+      <section class="audit-panel" aria-labelledby="audit-heading">
+        <h2 id="audit-heading" class="audit-title">Motion &amp; Compositor Architecture</h2>
+        <div class="audit-grid">
+          <div class="audit-card">
+            <h3>1. Global Scroll-Tracker</h3>
+            <p>
+              <code>.scroll-tracker</code> is bound to <code>animation-timeline: scroll(root)</code>. It expands
+              horizontally from <code>scaleX(0)</code> to <code>scaleX(1)</code> in real-time as the user scrolls.
+            </p>
+          </div>
+
+          <div class="audit-card">
+            <h3>2. Scroll-Reveal View Timeline</h3>
+            <p>
+              <code>.reveal-figure</code> uses <code>animation-timeline: view()</code> with custom bounds
+              (<code>entry 15% cover 35%</code>) to fade and scale upward without JavaScript event listeners.
+            </p>
+          </div>
+
+          <div class="audit-card">
+            <h3>3. Declarative <code>@starting-style</code></h3>
+            <p>
+              <code>.signup-widget</code> uses <code>@starting-style</code> to declare pre-render states
+              (<code>opacity: 0; transform: translateY(30px)</code>) transitioning smoothly into full visibility on load.
+            </p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="editorial-footer">
+      <p>Week 07 Lab: Scroll Timelines &amp; Starting Styles &bull; Created by <strong>Blen Hadgu</strong></p>
+    </footer>
+  </div>
+</body>
+</html>
